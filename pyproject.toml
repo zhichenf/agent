@@ -8,5 +8,7 @@ dependencies = [
     "dashscope>=1.25.17",
     "langchain>=1.2.15",
     "langchain-community>=0.4.1",
+    "langchain-openai>=1.2.1",
+    "openai>=2.33.0",
     "python-dotenv>=1.2.2",
 ]

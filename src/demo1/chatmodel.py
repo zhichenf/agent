@@ -1,49 +1,55 @@
-# 模型聊天助手
+# 模型聊天助手,shell单进程
 import os
 import sys
 from pathlib import Path
+from tempfile import template
 from dotenv import load_dotenv
-from openai import init_chat_model
-from langchain.messages import HumanMessage, SystemMessage, BaseMessage, AIMessage
-from langchain_core.prompts import PromptTemplate
+from langchain_core.messages import HumanMessage, SystemMessage, BaseMessage, AIMessage
 from langchain.chat_models import init_chat_model, BaseChatModel
-from pydantic import BaseModel
 
-PROJ_DIR = Path(__file__).resolve().parent.parent
 
-class ChatModel(BaseModel):
+PROJ_DIR = Path(__file__).resolve().parent.parent.parent
+
+def clear_console():
+    os.system('cls' if sys.platform == 'win32' else 'clear')
+
+class ChatModel:
     def __init__(
         self,
         model_name: str,
         model_provider: str = "openai",
-        template: float = 0,          # 默认专业性
+        temperature: float = 0,
         top_p: float = 0.1,
     ):
         load_dotenv(PROJ_DIR / ".env")
-        self.api_key: str = os.getenv("DASHSCOPE_API_KEY")
-        self.base_url: str = os.getenv("DASHSCOPE_BASE_URL")
+        self.api_key = os.getenv("DASHSCOPE_API_KEY")
+        self.base_url = os.getenv("DASHSCOPE_BASE_URL")
         self.model: BaseChatModel = init_chat_model(
             model_name,
-            model_provider=model_provider,        # langchain底层使用 OpenAI 兼容接口
+            model_provider=model_provider,
             api_key=self.api_key,
             base_url=self.base_url,
-            template=template,
+            temperature=temperature,
             top_p=top_p,
         )
-        template = PromptTemplate.from_template("你是一个专业的{role},请根据用户的提问提供专业的回答。如果用户表明")
-        
-
-        self.template_system_message = SystemMessage(content="")
-        self.history: list[BaseMessage] = [self.template_system_message]     # 聊天历史，包含系统消息和用户消息
+        print(f"已初始化模型: {model_name}，提供商: {model_provider}: url={self.base_url}")
+        self.template_system_message = SystemMessage( content=
+            """你是一个专业、友好、有帮助的 AI 编程问题助手。
+            - 根据用户的问题提供准确、详细的回答
+            - 保持礼貌和耐心
+            - 如果不确定某事，请坦诚表示不知道
+            - 适当使用表情使回复更生动
+            - 回答要简洁明了"""
+        )
+        self.history: list[BaseMessage] = [self.template_system_message]
         self.max_epoch = 10
-        self.max_history_length = 2 * self.max_epoch + 1     # 包含系统消息和用户消息
+        self.max_history_length = 2 * self.max_epoch + 1
 
     def reset(self):
         self.history = [self.template_system_message]
-        os.system('cls' if sys.platform == 'win32' else 'clear')
+        clear_console()
 
     def add_history(self, message: BaseMessage):
-        # 当历史消息满时，删除最早一轮对话（user + ai）
         if len(self.history) >= self.max_history_length:
             self.history.pop(1)
             self.history.pop(1)
@@ -67,7 +73,8 @@ class ChatModel(BaseModel):
         return full_response
 
 if __name__ == "__main__":
-    chat_model = ChatModel(model_name="gpt-3.5-turbo")
+    clear_console()
+    chat_model = ChatModel(model_name="qwen-max")
     print("欢迎使用聊天助手！输入 /exit 退出，输入 /clear 清除历史记录。")
     while True:
         user_input = input("你: ")
@@ -76,6 +83,4 @@ if __name__ == "__main__":
             print("再见！")
             break
         elif response == "clear":
-            print("历史记录已清除。")
-
-        
+            print("欢迎使用聊天助手！输入 /exit 退出，输入 /clear 清除历史记录。")
